@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Pharmacie — Tableau de bord</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f2f5f2;
+  --surface: #ffffff;
+  --surface2: #e8efe8;
+  --accent: #2d6a4f;
+  --accent2: #52b788;
+  --accent3: #b7e4c7;
+  --danger: #e76f51;
+  --warn: #f4a261;
+  --info: #3a86ff;
+  --text: #1b2e1f;
+  --text2: #4a6b52;
+  --text3: #8aab90;
+  --border: #d8e8da;
+  --radius: 18px;
+  --radius-sm: 11px;
+  --shadow: 0 2px 16px rgba(45,106,79,0.07);
+  --shadow-lg: 0 8px 32px rgba(45,106,79,0.13);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex; flex-direction: column;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(82,183,136,0.13) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(45,106,79,0.09) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+/* HEADER */
+header {
+  position: relative; z-index: 50;
+  background: rgba(255,255,255,0.93);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.logo-wrap { display: flex; align-items: center; gap: 11px; }
+.logo {
+  width: 36px; height: 36px;
+  background: var(--accent);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+}
+.logo-text { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.05rem; color: var(--accent); }
+.logo-sub { font-size: 0.72rem; color: var(--text3); font-weight: 400; }
+.header-right { display: flex; align-items: center; gap: 8px; }
+.sync-btn {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 18px; padding: 5px 13px;
+  font-size: 0.78rem; font-weight: 600; color: var(--accent);
+  cursor: pointer; font-family: inherit; transition: all 0.2s;
+}
+.sync-btn:hover { background: var(--accent3); }
+.sync-select {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 18px; padding: 5px 10px;
+  font-size: 0.75rem; color: var(--text2);
+  cursor: pointer; font-family: inherit; outline: none;
+}
+.countdown { font-size: 0.72rem; color: var(--text3); white-space: nowrap; }
+
+/* NAV TABS */
+nav {
+  position: relative; z-index: 40;
+  background: rgba(255,255,255,0.95);
+  border-bottom: 1px solid var(--border);
+  display: flex; padding: 0 16px;
+  flex-shrink: 0;
+}
+.nav-tab {
+  padding: 10px 18px;
+  font-family: 'Syne', sans-serif;
+  font-size: 0.82rem; font-weight: 600;
+  color: var(--text3);
+  cursor: pointer; border: none; background: none;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s; white-space: nowrap;
+  display: flex; align-items: center; gap: 6px;
+}
+.nav-tab:hover { color: var(--accent2); }
+.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.nav-badge {
+  background: var(--surface2); border-radius: 8px;
+  padding: 1px 6px; font-size: 0.68rem; font-weight: 700;
+}
+.nav-tab.active .nav-badge { background: var(--accent3); color: var(--accent); }
+
+/* MAIN SCROLL AREA */
+main {
+  flex: 1; overflow-y: auto; position: relative; z-index: 1;
+  padding: 18px 16px 30px;
+}
+
+/* BIRTHDAY BANNER */
+.bday-banner {
+  background: linear-gradient(135deg, #ff6b9d, #ff8e53);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 12px;
+  animation: pulse-soft 2s ease-in-out infinite;
+}
+@keyframes pulse-soft {
+  0%,100% { box-shadow: 0 0 0 0 rgba(255,107,157,0.3); }
+  50% { box-shadow: 0 0 0 8px rgba(255,107,157,0); }
+}
+.bday-icon { font-size: 28px; }
+.bday-text { color: white; }
+.bday-text strong { font-size: 0.95rem; display: block; }
+.bday-text span { font-size: 0.8rem; opacity: 0.9; }
+
+/* STATS SECTION */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px; margin-bottom: 18px;
+}
+.stat-card {
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  padding: 14px 16px;
+  position: relative; overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.stat-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.stat-card.green::before { background: var(--accent2); }
+.stat-card.orange::before { background: var(--warn); }
+.stat-card.blue::before { background: var(--info); }
+.stat-card.red::before { background: var(--danger); }
+.stat-value {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.6rem; font-weight: 800;
+  color: var(--text); line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-label { font-size: 0.73rem; color: var(--text3); font-weight: 500; }
+.stat-delta {
+  font-size: 0.72rem; font-weight: 600;
+  margin-top: 4px; display: inline-block;
+  padding: 1px 6px; border-radius: 6px;
+}
+.stat-delta.up { background: #e8f5e9; color: #2e7d32; }
+.stat-delta.down { background: #ffebee; color: #c62828; }
+.stat-icon { font-size: 20px; margin-bottom: 6px; }
+
+/* SECTION HEADERS */
+.section-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.section-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 0.85rem; font-weight: 700;
+  color: var(--text); letter-spacing: 0.3px;
+}
+.section-count { font-size: 0.75rem; color: var(--text3); }
+
+/* EMPLOYEE FILTER */
+.emp-filters { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
+.emp-btn {
+  padding: 6px 14px; border-radius: 20px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.82rem; font-weight: 500;
+  color: var(--text2); cursor: pointer;
+  transition: all 0.2s;
+  display: flex; align-items: center; gap: 5px;
+}
+.emp-btn:hover { border-color: var(--accent2); color: var(--accent); }
+.emp-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+.emp-count { font-size: 0.7rem; font-weight: 700; opacity: 0.75; }
+
+/* FREQ FILTER */
+.freq-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.freq-btn {
+  padding: 4px 12px; border-radius: 16px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  font-size: 0.75rem; font-weight: 600;
+  cursor: pointer; font-family: inherit;
+  transition: all 0.2s; color: var(--text2);
+}
+.freq-btn:hover, .freq-btn.active { color: white; border-color: transparent; }
+.freq-btn[data-freq="toutes"].active        { background: var(--accent); }
+.freq-btn[data-freq="quotidienne"].active   { background: #e76f51; }
+.freq-btn[data-freq="hebdomadaire"].active  { background: #f4a261; }
+.freq-btn[data-freq="mensuelle"].active     { background: #3a86ff; }
+.freq-btn[data-freq="trimestrielle"].active { background: #9c27b0; }
+.freq-btn[data-freq="semestrielle"].active  { background: #f57f17; }
+.freq-btn[data-freq="annuelle"].active      { background: #546e7a; }
+
+/* TASK CARDS */
+.tasks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px,1fr)); gap: 12px; }
+.task-card {
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  padding: 15px 16px;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.34,1.56,0.64,1);
+  position: relative; overflow: hidden;
+  animation: fadeUp 0.3s ease both;
+}
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.task-card::after {
+  content: ''; position: absolute;
+  left: 0; top: 0; bottom: 0; width: 3px;
+}
+.task-card[data-freq="quotidienne"]::after   { background: #e76f51; }
+.task-card[data-freq="hebdomadaire"]::after  { background: #f4a261; }
+.task-card[data-freq="mensuelle"]::after     { background: #3a86ff; }
+.task-card[data-freq="trimestrielle"]::after { background: #9c27b0; }
+.task-card[data-freq="semestrielle"]::after  { background: #f57f17; }
+.task-card[data-freq="annuelle"]::after      { background: #546e7a; }
+.task-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: var(--accent2); }
+.task-card.done { opacity: 0.6; background: #fafcfa; }
+.task-card.done .task-title { text-decoration: line-through; color: var(--text3); }
+.task-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.task-title { font-size: 0.9rem; font-weight: 600; color: var(--text); line-height: 1.3; flex: 1; }
+.check-btn {
+  width: 26px; height: 26px; min-width: 26px;
+  border-radius: 50%; border: 2px solid var(--border);
+  background: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; transition: all 0.2s;
+}
+.task-card.done .check-btn { background: var(--accent); border-color: var(--accent); color: white; }
+.check-btn:hover { border-color: var(--accent); transform: scale(1.1); }
+.task-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 7px; }
+.tag {
+  padding: 2px 8px; border-radius: 10px;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.3px;
+}
+.tag-urgent { background: #fdecea; color: #e76f51; }
+.tag-freq-q { background: #fdecea; color: #e76f51; }
+.tag-freq-h { background: #fff3e0; color: #f4a261; }
+.tag-freq-m { background: #e3f2fd; color: #3a86ff; }
+.tag-freq-t { background: #f3e5f5; color: #9c27b0; }
+.tag-freq-s { background: #fff9c4; color: #f57f17; }
+.tag-freq-a { background: #eceff1; color: #546e7a; }
+.tag-cat { background: var(--surface2); color: var(--accent); }
+.tag-done { background: var(--accent3); color: var(--accent); }
+.task-desc { font-size: 0.79rem; color: var(--text2); line-height: 1.4; }
+.task-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.task-info-btn {
+  font-size: 0.75rem; color: var(--accent2); font-weight: 500;
+  background: none; border: none; cursor: pointer; padding: 0; font-family: inherit;
+}
+.task-info-btn:hover { color: var(--accent); }
+.done-by { font-size: 0.72rem; color: var(--accent); font-weight: 500; }
+
+/* PROGRESS BAR */
+.progress-section { margin-bottom: 16px; }
+.progress-hdr { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.progress-label { font-size: 0.78rem; font-weight: 600; color: var(--text2); }
+.progress-pct { font-family: 'Syne', sans-serif; font-size: 0.78rem; font-weight: 700; color: var(--accent); }
+.progress-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 4px; transition: width 0.5s ease; }
+
+/* CA SECTION */
+.ca-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; margin-bottom: 16px; }
+.ca-card {
+  background: var(--surface); border-radius: var(--radius-sm);
+  border: 1px solid var(--border); padding: 16px;
+}
+.ca-card-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); margin-bottom: 8px; }
+.ca-value { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800; color: var(--text); }
+.ca-unit { font-size: 0.85rem; color: var(--text3); font-weight: 400; }
+.ca-vs { font-size: 0.75rem; color: var(--text3); margin-top: 4px; }
+.ca-vs strong { color: var(--accent); }
+
+.chart-wrap {
+  background: var(--surface); border-radius: var(--radius-sm);
+  border: 1px solid var(--border); padding: 16px; margin-bottom: 16px;
+}
+.chart-title { font-family: 'Syne', sans-serif; font-size: 0.85rem; font-weight: 700; color: var(--text); margin-bottom: 14px; }
+.chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 100px; }
+.chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.chart-bar {
+  width: 100%; border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--accent2), var(--accent));
+  min-height: 4px; transition: height 0.6s ease;
+  position: relative; cursor: pointer;
+}
+.chart-bar.obj { background: linear-gradient(180deg, #ffcc80, #ff9800); opacity: 0.5; }
+.chart-bar-label { font-size: 0.65rem; color: var(--text3); white-space: nowrap; }
+.chart-bar-val { font-size: 0.68rem; font-weight: 700; color: var(--accent); }
+
+/* BIRTHDAY LIST */
+.bday-list { display: flex; flex-direction: column; gap: 8px; }
+.bday-item {
+  background: var(--surface); border-radius: var(--radius-sm);
+  border: 1px solid var(--border); padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+  transition: transform 0.2s; animation: fadeUp 0.3s ease both;
+}
+.bday-item:hover { transform: translateX(3px); }
+.bday-item.today { border-color: #ff6b9d; background: #fff0f6; }
+.bday-item.soon { border-color: var(--warn); background: #fff8f0; }
+.bday-avatar {
+  width: 42px; height: 42px; min-width: 42px;
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700;
+}
+.bday-avatar.employe { background: var(--accent3); color: var(--accent); }
+.bday-avatar.patient { background: #ffe0f0; color: #c2185b; }
+.bday-info { flex: 1; }
+.bday-name { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+.bday-date { font-size: 0.78rem; color: var(--text3); margin-top: 2px; }
+.bday-badge {
+  padding: 4px 10px; border-radius: 12px;
+  font-size: 0.72rem; font-weight: 700;
+}
+.bday-badge.today { background: #ff6b9d; color: white; }
+.bday-badge.soon { background: var(--warn); color: white; }
+.bday-badge.employe { background: var(--accent3); color: var(--accent); }
+.bday-badge.patient { background: #ffe0f0; color: #c2185b; }
+
+/* MODAL */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(27,46,31,0.5);
+  backdrop-filter: blur(5px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; opacity: 0; pointer-events: none;
+  transition: opacity 0.25s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--surface); border-radius: 20px;
+  padding: 24px; max-width: 460px; width: 100%;
+  box-shadow: 0 24px 60px rgba(27,46,31,0.2);
+  transform: scale(0.95) translateY(12px);
+  transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  max-height: 88vh; overflow-y: auto;
+}
+.modal-overlay.open .modal { transform: scale(1) translateY(0); }
+.modal-hdr { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+.modal-title { font-family: 'Syne', sans-serif; font-size: 1.15rem; font-weight: 700; color: var(--text); flex: 1; line-height: 1.3; }
+.modal-close {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: none; background: var(--surface2);
+  cursor: pointer; font-size: 14px; color: var(--text2);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal-section { margin-bottom: 14px; }
+.modal-section-title { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); margin-bottom: 7px; }
+.modal-text { font-size: 0.88rem; color: var(--text2); line-height: 1.55; }
+.modal-steps { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.modal-step { display: flex; gap: 9px; align-items: flex-start; font-size: 0.85rem; color: var(--text2); }
+.step-num { width: 20px; height: 20px; min-width: 20px; background: var(--accent); color: white; border-radius: 50%; font-size: 0.68rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.modal-info { background: var(--surface2); padding: 11px 13px; border-radius: 10px; border-left: 3px solid var(--accent2); font-size: 0.85rem; color: var(--text2); line-height: 1.5; }
+.modal-btn {
+  width: 100%; padding: 13px; margin-top: 6px;
+  background: var(--accent); color: white;
+  border: none; border-radius: var(--radius-sm);
+  font-family: 'Syne', sans-serif; font-size: 0.92rem; font-weight: 700;
+  cursor: pointer; transition: background 0.2s, transform 0.1s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.modal-btn:hover { background: #1e4d38; }
+.modal-btn:active { transform: scale(0.98); }
+.modal-btn.undone { background: var(--surface2); color: var(--text2); }
+
+/* SIGNATURE MODAL */
+.sig-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(27,46,31,0.5);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.sig-modal {
+  background: white; border-radius: 18px;
+  padding: 24px; max-width: 340px; width: 100%;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+}
+.sig-title { font-family: 'Syne',sans-serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; color: var(--text); }
+.sig-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.sig-btn {
+  padding: 12px; border-radius: 10px; border: 2px solid var(--border);
+  background: var(--surface2); font-family: 'Syne',sans-serif;
+  font-size: 0.88rem; font-weight: 700; cursor: pointer;
+  color: var(--text); transition: all 0.2s;
+}
+.sig-btn:hover { border-color: var(--accent); background: var(--accent3); color: var(--accent); }
+.sig-btn.selected { border-color: var(--accent); background: var(--accent); color: white; }
+
+/* TOAST */
+#toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: #1b2e1f; color: white;
+  padding: 11px 22px; border-radius: 22px;
+  font-size: 0.82rem; font-family: 'DM Sans', sans-serif;
+  z-index: 9999; box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  transition: opacity 0.4s; white-space: nowrap;
+  pointer-events: none;
+}
+
+/* EMPTY */
+.empty { text-align: center; padding: 50px 20px; color: var(--text3); }
+.empty .e-icon { font-size: 2.5rem; margin-bottom: 10px; }
+.empty p { font-size: 0.9rem; }
+
+@media (max-width: 600px) {
+  .stats-grid { grid-template-columns: repeat(2,1fr); }
+  .ca-grid { grid-template-columns: 1fr; }
+  .tasks-grid { grid-template-columns: 1fr; }
+  header { padding: 0 12px; }
+  main { padding: 14px 12px 24px; }
+  .stat-value { font-size: 1.3rem; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <div class="logo">💊</div>
+    <div>
+      <div class="logo-text">Pharmacie</div>
+      <div class="logo-sub" id="headerDate"></div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="countdown" id="countdown"></span>
+    <select class="sync-select" id="syncSelect" onchange="startAutoSync(parseInt(this.value))">
+      <option value="1">1 min</option>
+      <option value="5" selected>5 min</option>
+      <option value="10">10 min</option>
+      <option value="30">30 min</option>
+    </select>
+    <button class="sync-btn" onclick="syncAll()">🔄 Sync</button>
+  </div>
+</header>
+
+<nav>
+  <button class="nav-tab active" data-tab="tasks" onclick="switchTab('tasks')">
+    📋 Tâches <span class="nav-badge" id="badge-tasks">0</span>
+  </button>
+  <button class="nav-tab" data-tab="stats" onclick="switchTab('stats')">
+    📊 CA & Stats
+  </button>
+  <button class="nav-tab" data-tab="birthdays" onclick="switchTab('birthdays')">
+    🎂 Anniversaires <span class="nav-badge" id="badge-bdays">0</span>
+  </button>
+</nav>
+
+<main id="mainContent"></main>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOut(event)">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title" id="modalTitle"></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalBody"></div>
+    <button class="modal-btn" id="modalBtn" onclick="toggleFromModal()"></button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// CONFIG
+// ============================================================
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbyq45AIoxk2kFfv91hSbOv_5zb8P1gNsLZp29JEUEsFL3-6qQznOVLFl6osugaduwsr/exec";
+
+// ============================================================
+// STATE
+// ============================================================
+let activeTab = 'tasks';
+let activeEmp = 'all';
+let activeFreq = 'toutes';
+let tasksData = [];
+let birthdaysData = [];
+let statsData = [];
+let doneTasks = {};
+let doneBy = {};
+let currentModalTask = null;
+let syncTimer = null, countdownTimer = null, secondsLeft = 300;
+
+const today = new Date();
+
+// Calcule la période courante selon la fréquence
+function getPeriodKey(frequence) {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  const week = Math.ceil(d.getDate()/7);
+  const quarter = Math.ceil((d.getMonth()+1)/3);
+  const sem = d.getMonth() < 6 ? 1 : 2;
+  switch(frequence) {
+    case 'quotidienne':   return `${y}-${m}-${day}`;
+    case 'hebdomadaire':  return `${y}-${m}-W${week}`;
+    case 'mensuelle':     return `${y}-${m}`;
+    case 'trimestrielle': return `${y}-Q${quarter}`;
+    case 'semestrielle':  return `${y}-S${sem}`;
+    case 'annuelle':      return `${y}`;
+    default:              return `${y}-${m}-${day}`;
+  }
+}
+
+// Vérifie si une tâche est faite pour la période courante
+function isTaskDone(taskId, frequence) {
+  const key = taskId + '_' + getPeriodKey(frequence);
+  return !!doneTasks[key];
+}
+
+function getTaskDoneBy(taskId, frequence) {
+  const key = taskId + '_' + getPeriodKey(frequence);
+  return doneBy[key] || '';
+}
+
+const employees = [
+  {id:'all', name:'Tous', emoji:'👥'},
+  {id:'titulaire', name:'Pharmacien', emoji:'👨‍⚕️'},
+  {id:'preparateur', name:'Préparateur', emoji:'🔬'},
+  {id:'stagiaire', name:'Stagiaire', emoji:'📚'},
+  {id:'livraison', name:'Livraison', emoji:'🚚'},
+];
+
+const freqTags = {
+  quotidienne:   'tag-freq-q',
+  hebdomadaire:  'tag-freq-h',
+  mensuelle:     'tag-freq-m',
+  trimestrielle: 'tag-freq-t',
+  semestrielle:  'tag-freq-s',
+  annuelle:      'tag-freq-a',
+};
+
+// Demo data fallback
+const DEMO_TASKS = [
+  {id:1,title:'Répondre au téléphone',employee:'all',category:'Communication',frequence:'quotidienne',urgent:false,desc:'Assurer la permanence téléphonique',steps:[],info:''},
+  {id:2,title:'Faire les pleins',employee:'preparateur',category:'Stock',frequence:'quotidienne',urgent:false,desc:'Réapprovisionner les rayons',steps:[],info:''},
+  {id:3,title:'Contrôle des promis non préparés',employee:'preparateur',category:'Promis',frequence:'quotidienne',urgent:true,desc:'Vérifier et traiter les promis en attente',steps:['Consulter liste promis','Appeler patients disponibles','Préparer les médicaments'],info:'Priorité aux promis urgents'},
+  {id:4,title:'Editer liste ruptures et retours',employee:'preparateur',category:'Stock',frequence:'hebdomadaire',urgent:false,desc:'Edition et traitement des ruptures',steps:['Editer liste depuis Winpharma','Traiter les retours','Mettre à jour les promis'],info:''},
+  {id:5,title:'Commande feuilles de soins sécu',employee:'preparateur',category:'Administratif',frequence:'mensuelle',urgent:false,desc:'Commander les feuilles de soins',steps:[],info:''},
+  {id:6,title:'Inventaire valorisé du stock',employee:'titulaire',category:'Stock',frequence:'annuelle',urgent:true,desc:'Inventaire complet du stock au prix catalogue',steps:['Préparer Winpharma','Compter par rayon','Valoriser','Archiver'],info:''},
+];
+const DEMO_BIRTHDAYS = [
+  {type:'employe',nom:'DUPONT',prenom:'Marie',date_naissance:'15/03/1985',telephone:'06 12 34 56 78',notes:'Préparatrice'},
+  {type:'employe',nom:'MARTIN',prenom:'Pierre',date_naissance:'22/07/1979',telephone:'',notes:'Pharmacien titulaire'},
+  {type:'patient',nom:'BERNARD',prenom:'Jeanne',date_naissance:'10/03/1942',telephone:'04 78 12 34 56',notes:'Cliente fidèle'},
+];
+const DEMO_STATS = [
+  {date:'10/03/2026',ca_ttc:4400,nb_patients:120,nb_ordonnances:95,panier_moyen:36.7,ca_n1:4100,objectif:4500},
+  {date:'09/03/2026',ca_ttc:4315,nb_patients:117,nb_ordonnances:92,panier_moyen:36.9,ca_n1:4030,objectif:4500},
+  {date:'08/03/2026',ca_ttc:4230,nb_patients:114,nb_ordonnances:90,panier_moyen:37.1,ca_n1:3960,objectif:4500},
+  {date:'07/03/2026',ca_ttc:3980,nb_patients:108,nb_ordonnances:86,panier_moyen:36.5,ca_n1:3820,objectif:4500},
+  {date:'06/03/2026',ca_ttc:4150,nb_patients:112,nb_ordonnances:89,panier_moyen:37.1,ca_n1:3900,objectif:4500},
+];
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  document.getElementById('headerDate').textContent = today.toLocaleDateString('fr-FR', {weekday:'long',day:'numeric',month:'long'});
+  tasksData = [...DEMO_TASKS];
+  birthdaysData = [...DEMO_BIRTHDAYS];
+  statsData = [...DEMO_STATS];
+  render();
+  startAutoSync(5);
+}
+
+// ============================================================
+// SYNC
+// ============================================================
+async function syncAll() {
+  showToast('🔄 Synchronisation...');
+  try {
+    const [tRes, bRes, sRes] = await Promise.all([
+      fetch(SHEET_URL + '?sheet=taches'),
+      fetch(SHEET_URL + '?sheet=anniversaires'),
+      fetch(SHEET_URL + '?sheet=stats'),
+    ]);
+    let updated = false;
+    try {
+      const t = await tRes.json();
+      if (Array.isArray(t) && t.length > 0) {
+        tasksData = t.map(r => ({
+          id: Number(r.id || r['ID']),
+          title: r.title || r['Titre'] || '',
+          employee: r.employee || r['Employé'] || 'all',
+          category: r.category || r['Catégorie'] || '',
+          frequence: (r.frequence || r['Fréquence'] || '').toLowerCase(),
+          urgent: r.urgent === true || r['Urgent?'] === true,
+          desc: r.desc || r['Description'] || '',
+          steps: (() => { const s = r.steps || r['Étapes (séparées par ;)'] || ''; return Array.isArray(s) ? s : String(s).split(';').filter(Boolean); })(),
+          info: r.info || r['Info'] || '',
+        }));
+        updated = true;
+      }
+    } catch(e){}
+    try {
+      const b = await bRes.json();
+      if (Array.isArray(b) && b.length > 0) {
+        birthdaysData = b
+          .filter(r => r.nom && r.nom !== 'Nom')
+          .map(r => {
+            const rawDate = r.date_naissance || '';
+            let date_naissance = String(rawDate);
+            if (date_naissance.match(/^\d{4}-\d{2}-\d{2}/)) {
+              const d = new Date(new Date(date_naissance).getTime() + 7200000);
+              date_naissance = String(d.getUTCDate()).padStart(2,'0') + '/'
+                + String(d.getUTCMonth()+1).padStart(2,'0') + '/'
+                + d.getUTCFullYear();
+            }
+            return {
+              type: r.type || 'patient',
+              nom: r.nom || '',
+              prenom: r.prenom || '',
+              date_naissance,
+              telephone: r.telephone || '',
+              notes: r.notes || '',
+            };
+          });
+        updated = true;
+      }
+    } catch(e){}
+    try {
+      const s = await sRes.json();
+      if (Array.isArray(s) && s.length > 0) {
+        statsData = s.map(r => ({
+          date: r.date || r['Date'] || '',
+          ca_ht: Number(r.ca_ht || r['CA HT (€)'] || 0),
+          ca_ttc: Number(r.ca_ttc || r['CA TTC (€)'] || 0),
+          nb_patients: Number(r.nb_patients || r['Nb Patients'] || 0),
+          nb_ordonnances: Number(r.nb_ordonnances || r['Nb Ordonnances'] || 0),
+          panier_moyen: Number(r.panier_moyen || r['Panier Moyen (€)'] || 0),
+          ca_n1: Number(r.ca_n1 || r['CA N-1 (€)'] || 0),
+          objectif: Number(r.objectif || r['Objectif (€)'] || 0),
+        }));
+        updated = true;
+      }
+    } catch(e){}
+    await loadSuivi();
+    render();
+    showToast(updated ? '✅ Données synchronisées' : '⚠️ Données de démo utilisées');
+  } catch(e) {
+    render();
+    showToast('⚠️ Mode démo — vérifiez la connexion');
+  }
+}
+
+function startAutoSync(mins) {
+  if (syncTimer) clearInterval(syncTimer);
+  if (countdownTimer) clearInterval(countdownTimer);
+  secondsLeft = mins * 60;
+  countdownTimer = setInterval(() => {
+    secondsLeft--;
+    if (secondsLeft <= 0) secondsLeft = mins * 60;
+    const m = Math.floor(secondsLeft/60), s = secondsLeft%60;
+    const el = document.getElementById('countdown');
+    if (el) el.textContent = `${m}:${String(s).padStart(2,'0')}`;
+  }, 1000);
+  syncTimer = setInterval(() => { syncAll(); secondsLeft = mins*60; }, mins*60*1000);
+}
+
+// ============================================================
+// TAB SWITCH
+// ============================================================
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  render();
+}
+
+// ============================================================
+// RENDER ROUTER
+// ============================================================
+function render() {
+  updateBadges();
+  if (activeTab === 'tasks') renderTasks();
+  else if (activeTab === 'stats') renderStats();
+  else renderBirthdays();
+}
+
+function updateBadges() {
+  const filtered = tasksData.filter(t => activeEmp === 'all' || t.employee === activeEmp || t.employee === 'all');
+  const done = filtered.filter(t => doneTasks[t.id]).length;
+  document.getElementById('badge-tasks').textContent = `${done}/${filtered.length}`;
+  const todayBdays = getBirthdaysToday().length;
+  const badge = document.getElementById('badge-bdays');
+  badge.textContent = todayBdays > 0 ? `🎂 ${todayBdays}` : birthdaysData.length;
+  if (todayBdays > 0) badge.style.background = '#ff6b9d'; else badge.style.background = '';
+  badge.style.color = todayBdays > 0 ? 'white' : '';
+}
+
+// ============================================================
+// TASKS
+// ============================================================
+function renderTasks() {
+  const filtered = getFilteredTasks();
+  const done = filtered.filter(t => doneTasks[t.id]).length;
+  const total = filtered.length;
+  const pct = total ? Math.round(done/total*100) : 0;
+
+  let html = '';
+
+  // Birthday banner if today
+  const todayBdays = getBirthdaysToday();
+  if (todayBdays.length > 0) {
+    html += `<div class="bday-banner">
+      <div class="bday-icon">🎂</div>
+      <div class="bday-text">
+        <strong>Anniversaire${todayBdays.length>1?'s':''} aujourd'hui !</strong>
+        <span>${todayBdays.map(b => b.prenom + ' ' + b.nom).join(', ')}</span>
+      </div>
+    </div>`;
+  }
+
+  // Progress
+  html += `<div class="progress-section">
+    <div class="progress-hdr">
+      <span class="progress-label">Progression du jour</span>
+      <span class="progress-pct">${done}/${total} — ${pct}%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+  </div>`;
+
+  // Quick stats
+  const urgent = filtered.filter(t => t.urgent && !doneTasks[t.id]).length;
+  html += `<div class="stats-grid" style="margin-bottom:16px">
+    <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-value">${done}</div><div class="stat-label">Terminées</div></div>
+    <div class="stat-card orange"><div class="stat-icon">⏳</div><div class="stat-value">${total-done}</div><div class="stat-label">Restantes</div></div>
+    <div class="stat-card red"><div class="stat-icon">🔴</div><div class="stat-value">${urgent}</div><div class="stat-label">Urgentes</div></div>
+    <div class="stat-card blue"><div class="stat-icon">📊</div><div class="stat-value">${pct}%</div><div class="stat-label">Avancement</div></div>
+  </div>`;
+
+  // Employee filter
+  html += '<div class="emp-filters">';
+  employees.forEach(emp => {
+    const empTasks = emp.id === 'all' ? tasksData : tasksData.filter(t => t.employee === emp.id || t.employee === 'all');
+    const empDone = empTasks.filter(t => doneTasks[t.id]).length;
+    html += `<button class="emp-btn${activeEmp===emp.id?' active':''}" onclick="setEmp('${emp.id}')">${emp.emoji} ${emp.name} <span class="emp-count">${empDone}/${empTasks.length}</span></button>`;
+  });
+  html += '</div>';
+
+  // Frequency filter
+  const freqs = ['toutes','quotidienne','hebdomadaire','mensuelle','trimestrielle','semestrielle','annuelle'];
+  html += '<div class="freq-filters">';
+  freqs.forEach(f => {
+    const count = f==='toutes' ? tasksData.length : tasksData.filter(t=>t.frequence===f).length;
+    html += `<button class="freq-btn${activeFreq===f?' active':''}" data-freq="${f}" onclick="setFreq('${f}')">${f.charAt(0).toUpperCase()+f.slice(1)} (${count})</button>`;
+  });
+  html += '</div>';
+
+  // Section header
+  html += `<div class="section-hdr">
+    <div class="section-title">Tâches</div>
+    <div class="section-count">${filtered.length} tâche${filtered.length>1?'s':''}</div>
+  </div>`;
+
+  if (filtered.length === 0) {
+    html += '<div class="empty"><div class="e-icon">🎉</div><p>Aucune tâche pour ce filtre</p></div>';
+  } else {
+    // Sort: urgent first, undone first, then done
+    const sorted = [...filtered].sort((a,b) => {
+      if (doneTasks[a.id] && !doneTasks[b.id]) return 1;
+      if (!doneTasks[a.id] && doneTasks[b.id]) return -1;
+      if (a.urgent && !b.urgent) return -1;
+      if (!a.urgent && b.urgent) return 1;
+      return 0;
+    });
+    html += '<div class="tasks-grid">';
+    sorted.forEach((task, i) => {
+      const isDone = isTaskDone(task.id, task.frequence);
+      const tagClass = freqTags[task.frequence] || 'tag-cat';
+      html += `<div class="task-card${isDone?' done':''}" data-freq="${task.frequence||''}" style="animation-delay:${i*0.04}s">
+        <div class="task-top">
+          <div class="task-title">${task.title}</div>
+          <button class="check-btn" onclick="toggleTask(event,${task.id})">${isDone?'✓':''}</button>
+        </div>
+        <div class="task-tags">
+          ${task.urgent && !isDone ? '<span class="tag tag-urgent">🔴 Urgent</span>' : ''}
+          ${isDone ? '<span class="tag tag-done">✓ Fait</span>' : ''}
+          ${task.frequence ? `<span class="tag ${tagClass}">${task.frequence}</span>` : ''}
+          ${task.category ? `<span class="tag tag-cat">${task.category}</span>` : ''}
+        </div>
+        <div class="task-desc">${task.desc||''}</div>
+        <div class="task-footer">
+          ${(task.steps&&task.steps.length>0)||task.info ? `<button class="task-info-btn" onclick="openModal(event,${task.id})">ℹ️ Voir détails</button>` : '<span></span>'}
+          ${isDone ? `<span class="done-by">✅ ${getTaskDoneBy(task.id, task.frequence)}</span>` : ''}
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function getFilteredTasks() {
+  return tasksData.filter(t => {
+    const empOk = activeEmp === 'all' || t.employee === activeEmp || t.employee === 'all';
+    const freqOk = activeFreq === 'toutes' || t.frequence === activeFreq;
+    return empOk && freqOk;
+  });
+}
+
+function setEmp(emp) { activeEmp = emp; render(); }
+function setFreq(freq) { activeFreq = freq; render(); }
+
+async function toggleTask(e, id) {
+  e.stopPropagation();
+  const task = tasksData.find(t => t.id === id);
+  if (!task) return;
+  const freq = task.frequence || 'quotidienne';
+  const key = id + '_' + getPeriodKey(freq);
+  const now = new Date();
+  const dateStr = String(now.getDate()).padStart(2,'0') + '/' + String(now.getMonth()+1).padStart(2,'0') + '/' + now.getFullYear();
+
+  if (doneTasks[key]) {
+    // Décocher
+    delete doneTasks[key];
+    delete doneBy[key];
+    await saveToSheets(id, '', dateStr, freq, 'uncheck');
+  } else {
+    // Cocher — afficher la modale de signature
+    const name = await askWho();
+    if (name === null) return; // annulé
+    doneTasks[key] = true;
+    doneBy[key] = name;
+    await saveToSheets(id, name, dateStr, freq, 'check');
+  }
+  render();
+  if (currentModalTask?.id === id) updateModalBtn();
+}
+
+function askWho() {
+  return new Promise(resolve => {
+    const employees = [
+      {id:'titulaire', name:'Pharmacien', emoji:'👨‍⚕️'},
+      {id:'preparateur', name:'Préparateur', emoji:'🔬'},
+      {id:'stagiaire', name:'Stagiaire', emoji:'📚'},
+      {id:'livraison', name:'Livraison', emoji:'🚚'},
+    ];
+    const overlay = document.createElement('div');
+    overlay.className = 'sig-overlay';
+    overlay.innerHTML = `
+      <div class="sig-modal">
+        <div class="sig-title">👤 Qui effectue cette tâche ?</div>
+        <div class="sig-btns">
+          ${employees.map(e => `<button class="sig-btn" data-role="${e.name}" onclick="document.querySelectorAll('.sig-btn').forEach(b=>b.classList.remove('selected'));this.classList.add('selected');this.closest('.sig-overlay').dataset.role='${e.name}'">${e.emoji} ${e.name}</button>`).join('')}
+        </div>
+        <div style="margin-top:14px">
+          <input id="sigPrenom" type="text" placeholder="Votre prénom (optionnel)" 
+            style="width:100%;padding:11px 14px;border-radius:10px;border:2px solid var(--border);font-family:'Syne',sans-serif;font-size:0.95rem;outline:none;box-sizing:border-box;background:var(--surface2);color:var(--text)"
+            onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button onclick="document.body.removeChild(this.closest('.sig-overlay'));window._sigResolve(null)" 
+            style="flex:1;padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;font-family:inherit;font-weight:600;color:var(--text2)">Annuler</button>
+          <button onclick="
+            const ov=this.closest('.sig-overlay');
+            const role=ov.dataset.role;
+            if(!role){ov.querySelector('.sig-btns').style.outline='2px solid red';return;}
+            const prenom=ov.querySelector('#sigPrenom').value.trim();
+            const result = prenom ? prenom+' ('+role+')' : role;
+            document.body.removeChild(ov);
+            window._sigResolve(result);" 
+            style="flex:2;padding:11px;border-radius:10px;border:none;background:var(--accent);color:white;cursor:pointer;font-family:'Syne',sans-serif;font-weight:700;font-size:0.92rem">✅ Confirmer</button>
+        </div>
+      </div>`;
+    window._sigResolve = resolve;
+    document.body.appendChild(overlay);
+  });
+}
+
+async function saveToSheets(taskId, faitPar, faitLe, frequence, action) {
+  try {
+    const url = SHEET_URL + '?action=' + action
+      + '&task_id=' + encodeURIComponent(taskId)
+      + '&fait_par=' + encodeURIComponent(faitPar)
+      + '&fait_le=' + encodeURIComponent(faitLe)
+      + '&frequence=' + encodeURIComponent(frequence);
+    await fetch(url);
+  } catch(e) { console.log('Erreur sauvegarde:', e); }
+}
+
+async function loadSuivi() {
+  try {
+    const res = await fetch(SHEET_URL + '?sheet=suivi');
+    const data = await res.json();
+    doneTasks = {};
+    doneBy = {};
+    if (Array.isArray(data)) {
+      data.forEach(row => {
+        const taskId = row.task_id || row['task_id'];
+        const freq = row.frequence || row['frequence'] || 'quotidienne';
+        const faitLe = row.fait_le || row['fait_le'] || '';
+        const faitPar = row.fait_par || row['fait_par'] || '';
+        if (!taskId) return;
+        const key = taskId + '_' + getPeriodKey(freq);
+        // Vérifier si la date correspond à la période courante
+        const periodKey = getPeriodKey(freq);
+        if (isDateInPeriod(faitLe, freq)) {
+          doneTasks[key] = true;
+          doneBy[key] = faitPar;
+        }
+      });
+    }
+  } catch(e) { console.log('Erreur chargement suivi:', e); }
+}
+
+function isDateInPeriod(dateStr, frequence) {
+  if (!dateStr) return false;
+  const parts = String(dateStr).split('/');
+  if (parts.length < 3) return false;
+  const d = new Date(parseInt(parts[2]), parseInt(parts[1])-1, parseInt(parts[0]));
+  const now = new Date();
+  switch(frequence) {
+    case 'quotidienne':
+      return d.toDateString() === now.toDateString();
+    case 'hebdomadaire':
+      const startOfWeek = new Date(now); startOfWeek.setDate(now.getDate() - now.getDay() + 1);
+      const endOfWeek = new Date(startOfWeek); endOfWeek.setDate(startOfWeek.getDate() + 6);
+      return d >= startOfWeek && d <= endOfWeek;
+    case 'mensuelle':
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    case 'trimestrielle':
+      return Math.ceil((d.getMonth()+1)/3) === Math.ceil((now.getMonth()+1)/3) && d.getFullYear() === now.getFullYear();
+    case 'semestrielle':
+      return Math.ceil((d.getMonth()+1)/6) === Math.ceil((now.getMonth()+1)/6) && d.getFullYear() === now.getFullYear();
+    case 'annuelle':
+      return d.getFullYear() === now.getFullYear();
+    default:
+      return d.toDateString() === now.toDateString();
+  }
+}
+
+// ============================================================
+// STATS
+// ============================================================
+function renderStats() {
+  if (!statsData.length) { document.getElementById('mainContent').innerHTML = '<div class="empty"><div class="e-icon">📊</div><p>Aucune donnée — saisissez les stats dans Google Sheets</p></div>'; return; }
+
+  const last = statsData[0];
+  const prev = statsData[1];
+  const caEvol = prev ? Math.round((last.ca_ttc - prev.ca_ttc) / prev.ca_ttc * 100) : 0;
+  const patEvol = prev ? Math.round((last.nb_patients - prev.nb_patients) / prev.nb_patients * 100) : 0;
+
+  const totalCA = statsData.reduce((s,r) => s + (Number(r.ca_ttc)||0), 0);
+  const avgPatients = Math.round(statsData.reduce((s,r) => s + (Number(r.nb_patients)||0), 0) / statsData.length);
+  const avgPanier = (statsData.reduce((s,r) => s + (Number(r.panier_moyen)||0), 0) / statsData.length).toFixed(1);
+  const objPct = last.objectif ? Math.round(last.ca_ttc / last.objectif * 100) : 0;
+
+  let html = `<div class="stats-grid">
+    <div class="stat-card green"><div class="stat-icon">💰</div><div class="stat-value">${Math.round(last.ca_ttc).toLocaleString('fr-FR')}</div><div class="stat-label">CA TTC aujourd'hui (€)</div><div class="stat-delta ${caEvol>=0?'up':'down'}">${caEvol>=0?'▲':'▼'} ${Math.abs(caEvol)}% vs hier</div></div>
+    <div class="stat-card blue"><div class="stat-icon">👥</div><div class="stat-value">${last.nb_patients}</div><div class="stat-label">Patients aujourd'hui</div><div class="stat-delta ${patEvol>=0?'up':'down'}">${patEvol>=0?'▲':'▼'} ${Math.abs(patEvol)}% vs hier</div></div>
+    <div class="stat-card orange"><div class="stat-icon">🧾</div><div class="stat-value">${last.nb_ordonnances}</div><div class="stat-label">Ordonnances</div></div>
+    <div class="stat-card ${objPct>=100?'green':'orange'}"><div class="stat-icon">🎯</div><div class="stat-value">${objPct}%</div><div class="stat-label">Objectif atteint</div></div>
+  </div>`;
+
+  html += `<div class="ca-grid">
+    <div class="ca-card">
+      <div class="ca-card-title">CA cumulé (${statsData.length} jours)</div>
+      <div class="ca-value">${Math.round(totalCA/1000).toFixed(1)}<span class="ca-unit"> k€</span></div>
+      <div class="ca-vs">Panier moyen : <strong>${avgPanier} €</strong></div>
+    </div>
+    <div class="ca-card">
+      <div class="ca-card-title">Patients / jour (moy.)</div>
+      <div class="ca-value">${avgPatients}</div>
+      <div class="ca-vs">Objectif du jour : <strong>${last.objectif ? last.objectif.toLocaleString('fr-FR') : 'N/A'} €</strong></div>
+    </div>
+  </div>`;
+
+  // Bar chart
+  const maxCA = Math.max(...statsData.map(r => Number(r.ca_ttc)||0));
+  html += `<div class="chart-wrap">
+    <div class="chart-title">📈 CA TTC — 5 derniers jours</div>
+    <div class="chart-bars">`;
+  [...statsData].reverse().forEach(row => {
+    const h = maxCA ? Math.round((Number(row.ca_ttc)||0) / maxCA * 90) : 10;
+    html += `<div class="chart-bar-wrap">
+      <div class="chart-bar-val">${Math.round((Number(row.ca_ttc)||0)/1000*10)/10}k</div>
+      <div class="chart-bar" style="height:${h}px" title="${row.ca_ttc} €"></div>
+      <div class="chart-bar-label">${(row.date||'').substring(0,5)}</div>
+    </div>`;
+  });
+  html += '</div></div>';
+
+  // Table
+  html += `<div class="chart-wrap">
+    <div class="chart-title">📋 Détail par jour</div>
+    <table style="width:100%;border-collapse:collapse;font-size:0.82rem">
+      <tr style="background:var(--surface2)">
+        <th style="padding:8px;text-align:left;color:var(--text3);font-weight:600">Date</th>
+        <th style="padding:8px;text-align:right;color:var(--text3);font-weight:600">CA TTC</th>
+        <th style="padding:8px;text-align:right;color:var(--text3);font-weight:600">Patients</th>
+        <th style="padding:8px;text-align:right;color:var(--text3);font-weight:600">Panier</th>
+        <th style="padding:8px;text-align:right;color:var(--text3);font-weight:600">vs N-1</th>
+      </tr>`;
+  statsData.forEach((row,i) => {
+    const delta = row.ca_n1 ? Math.round((row.ca_ttc - row.ca_n1)/row.ca_n1*100) : 0;
+    const bg = i===0 ? 'var(--pale)' : (i%2===0?'var(--surface)':'var(--grey)');
+    html += `<tr style="background:${bg}">
+      <td style="padding:8px;font-weight:${i===0?'700':'400'}">${row.date||''}</td>
+      <td style="padding:8px;text-align:right;font-weight:600">${Number(row.ca_ttc||0).toLocaleString('fr-FR')} €</td>
+      <td style="padding:8px;text-align:right">${row.nb_patients||0}</td>
+      <td style="padding:8px;text-align:right">${Number(row.panier_moyen||0).toFixed(1)} €</td>
+      <td style="padding:8px;text-align:right;color:${delta>=0?'#2e7d32':'#c62828'};font-weight:600">${delta>=0?'▲':'▼'} ${Math.abs(delta)}%</td>
+    </tr>`;
+  });
+  html += '</table></div>';
+
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+// ============================================================
+// BIRTHDAYS
+// ============================================================
+function getBirthdaysToday() {
+  const now = new Date();
+  return birthdaysData.filter(b => {
+    if (!b.date_naissance) return false;
+    const d = parseDate(b.date_naissance);
+    if (!d) return false;
+    return d.day === now.getDate() && d.month === now.getMonth()+1;
+  });
+}
+
+function parseDate(dateStr) {
+  if (!dateStr) return null;
+  const s = String(dateStr);
+  // Format JJ/MM/AAAA
+  if (s.includes('/')) {
+    const parts = s.split('/');
+    if (parts.length >= 3) return { day: parseInt(parts[0]), month: parseInt(parts[1]), year: parseInt(parts[2]) };
+  }
+  // Format ISO Google Sheets: 1985-03-14T23:00:00.000Z
+  if (s.includes('T') || s.includes('-')) {
+    const d = new Date(s);
+    if (!isNaN(d)) { const d2 = new Date(d.getTime()+7200000); return { day: d2.getUTCDate(), month: d2.getUTCMonth()+1, year: d2.getUTCFullYear() }; }
+  }
+  return null;
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const s = String(dateStr);
+  // Déjà au bon format JJ/MM/AAAA
+  if (s.match(/^\d{2}\/\d{2}\/\d{4}$/)) return s;
+  // Format ISO : 1942-03-09T22:00:00.000Z
+  if (s.match(/^\d{4}-\d{2}-\d{2}/)) {
+    const d = new Date(s);
+    if (!isNaN(d)) {
+      const d2 = new Date(d.getTime()+7200000); return String(d2.getUTCDate()).padStart(2,'0') + '/'
+           + String(d2.getUTCMonth()+1).padStart(2,'0') + '/'
+           + d2.getUTCFullYear();
+    }
+  }
+  return s;
+}
+
+function getDaysUntilBirthday(dateStr) {
+  const d = parseDate(dateStr);
+  if (!d) return 999;
+  const now = new Date();
+  const next = new Date(now.getFullYear(), d.month-1, d.day);
+  if (next < now) next.setFullYear(now.getFullYear()+1);
+  const diff = Math.ceil((next - now) / 86400000);
+  return diff;
+}
+
+function renderBirthdays() {
+  const sorted = [...birthdaysData].sort((a,b) => getDaysUntilBirthday(a.date_naissance) - getDaysUntilBirthday(b.date_naissance));
+  const todayList = sorted.filter(b => getDaysUntilBirthday(b.date_naissance) === 0);
+  const soonList = sorted.filter(b => { const d = getDaysUntilBirthday(b.date_naissance); return d > 0 && d <= 7; });
+  const restList = sorted.filter(b => getDaysUntilBirthday(b.date_naissance) > 7);
+
+  let html = '';
+
+  if (todayList.length > 0) {
+    html += `<div class="section-hdr"><div class="section-title">🎂 Aujourd'hui</div></div>`;
+    html += '<div class="bday-list">';
+    todayList.forEach(b => { html += bdayCard(b, 'today'); });
+    html += '</div><br>';
+  }
+  if (soonList.length > 0) {
+    html += `<div class="section-hdr"><div class="section-title">📅 Dans les 7 prochains jours</div></div>`;
+    html += '<div class="bday-list">';
+    soonList.forEach(b => { html += bdayCard(b, 'soon'); });
+    html += '</div><br>';
+  }
+  if (restList.length > 0) {
+    html += `<div class="section-hdr"><div class="section-title">👥 Tous les anniversaires</div></div>`;
+    html += '<div class="bday-list">';
+    restList.forEach(b => { html += bdayCard(b, ''); });
+    html += '</div>';
+  }
+  if (!birthdaysData.length) {
+    html = '<div class="empty"><div class="e-icon">🎂</div><p>Aucun anniversaire — renseignez l\'onglet "Anniversaires" dans Google Sheets</p></div>';
+  }
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function bdayCard(b, status) {
+  const days = getDaysUntilBirthday(b.date_naissance);
+  const initials = (b.prenom||'?').charAt(0).toUpperCase();
+  let badge = '';
+  if (status === 'today') badge = `<span class="bday-badge today">🎂 Aujourd'hui !</span>`;
+  else if (status === 'soon') badge = `<span class="bday-badge soon">Dans ${days}j</span>`;
+  else badge = `<span class="bday-badge ${b.type||'patient'}">${b.type === 'employe' ? '👨‍⚕️ Employé' : '👤 Patient'}</span>`;
+
+  const age = b.date_naissance ? (() => { const d = parseDate(b.date_naissance); return d ? new Date().getFullYear() - d.year : ''; })() : '';
+
+  return `<div class="bday-item${status?' '+status:''}">
+    <div class="bday-avatar ${b.type||'patient'}">${initials}</div>
+    <div class="bday-info">
+      <div class="bday-name">${b.prenom||''} ${b.nom||''} ${age ? `<span style="font-size:0.75rem;color:var(--text3);font-weight:400">(${age} ans)</span>` : ''}</div>
+      <div class="bday-date">🗓 ${(()=>{ const s=String(b.date_naissance||''); if(s.match(/^\d{4}-\d{2}-\d{2}/)){const d=new Date(new Date(s).getTime()+7200000);return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear();}return s;})()} ${b.telephone ? '· 📞 '+b.telephone : ''} ${b.notes ? '· '+b.notes : ''}</div>
+    </div>
+    ${badge}
+  </div>`;
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function openModal(e, id) {
+  e.stopPropagation();
+  const task = tasksData.find(t => t.id === id);
+  if (!task) return;
+  currentModalTask = task;
+  document.getElementById('modalTitle').textContent = task.title;
+  let body = `<div class="modal-section"><div class="modal-section-title">Description</div><div class="modal-text">${task.desc||'Aucune description'}</div></div>`;
+  if (task.steps && task.steps.length > 0) {
+    body += `<div class="modal-section"><div class="modal-section-title">Étapes</div><ul class="modal-steps">`;
+    task.steps.forEach((s,i) => { body += `<li class="modal-step"><div class="step-num">${i+1}</div><span>${s}</span></li>`; });
+    body += '</ul></div>';
+  }
+  if (task.info) body += `<div class="modal-section"><div class="modal-section-title">ℹ️ Info importante</div><div class="modal-info">${task.info}</div></div>`;
+  const doneByVal = getTaskDoneBy(task.id, task.frequence); if (doneByVal) body += `<div style="display:flex;align-items:center;gap:8px;background:var(--surface2);padding:9px 12px;border-radius:9px;font-size:0.82rem;color:var(--accent);margin-bottom:4px">✅ Complété par ${doneByVal}</div>`;
+  document.getElementById('modalBody').innerHTML = body;
+  updateModalBtn();
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function updateModalBtn() {
+  if (!currentModalTask) return;
+  const btn = document.getElementById('modalBtn');
+  const isDone = isTaskDone(currentModalTask.id, currentModalTask.frequence);
+  btn.textContent = isDone ? '↩️ Marquer comme non fait' : '✅ Marquer comme terminé';
+  btn.className = 'modal-btn' + (isDone ? ' undone' : '');
+}
+
+function toggleFromModal() {
+  if (!currentModalTask) return;
+  toggleTask({stopPropagation:()=>{}}, currentModalTask.id);
+  updateModalBtn();
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); currentModalTask = null; }
+function closeModalOut(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg) {
+  const ex = document.getElementById('toast');
+  if (ex) ex.remove();
+  const t = document.createElement('div'); t.id = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; setTimeout(()=>t.remove(),400); }, 3000);
+}
+
+// ============================================================
+// START
+// ============================================================
+init();
+syncAll();
+</script>
+</body>
+</html>
