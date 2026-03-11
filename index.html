@@ -1254,6 +1254,292 @@ function showToast(msg) {
 }
 
 // ============================================================
+// PERFORMANCE
+// ============================================================
+let perfData = {};
+let perfSelectedMonth = null;
+
+function parseNum(s) {
+  if (!s) return 0;
+  return parseFloat(String(s).replace(/[^0-9,.\-]/g,'').replace(',','.')) || 0;
+}
+
+function detectFileType(lines) {
+  const head = lines.slice(0,8).join(' ');
+  if (head.includes('BAROQUALITE') || head.includes('Nb de jours')) return 'baroq';
+  if (head.includes('GAMME 1') || head.includes('NHCO') || head.includes('PILEJE')) return 'prime';
+  if (head.includes('TABLEAU DE BORD') && head.includes('affaires')) return 'tdb_ca';
+  if (head.includes('TABLEAU DE BORD') && head.includes('Marge HT')) return 'tdb_marge';
+  if (head.includes('Classification des') || head.includes('médecins')) return 'medecin';
+  if (head.includes('opérateur') && head.includes('CA TTC')) return 'ca_op';
+  return 'unknown';
+}
+
+function extractMonthFromLines(lines) {
+  for (const l of lines.slice(0,10)) {
+    const m = l.match(/du (\d{2})\/(\d{2})\/(\d{4}) au \d{2}\/\d{2}\/(\d{4})/);
+    if (m) return m[4] + '-' + m[2];
+    const m2 = l.match(/(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+(\d{4})/i);
+    if (m2) {
+      const mois = {janvier:'01',février:'02',mars:'03',avril:'04',mai:'05',juin:'06',juillet:'07',août:'08',septembre:'09',octobre:'10',novembre:'11',décembre:'12'};
+      const mm = mois[m2[1].toLowerCase()];
+      if (mm) return m2[2] + '-' + mm;
+    }
+  }
+  return new Date().toISOString().slice(0,7);
+}
+
+function parseBaroq(lines) {
+  let headerIdx = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].includes('Nb de jours') || lines[i].includes('Nb         clients')) { headerIdx = i; break; }
+  }
+  if (headerIdx < 0) return [];
+  const cols = lines[headerIdx].split(';');
+  const idxJours = cols.findIndex(c => c.includes('jours'));
+  const idxClients = cols.findIndex(c => c.includes('clients'));
+  const idxFact = cols.findIndex(c => c.includes('factures'));
+  const idxOrdo = cols.findIndex(c => c.includes('Ordo'));
+  const idxCA = cols.findIndex(c => c.includes('CA TOTAL TTC'));
+  const result = [];
+  for (let i = headerIdx+2; i < lines.length; i++) {
+    const c = lines[i].split(';');
+    if (!c[0] || c[0].trim() === '' || c[0].includes('TOTAL') || c[0].startsWith('0,') || c[0].startsWith('Exercice') || c[0].includes('ANNEE')) continue;
+    const name = c[0].trim().replace(/^\d+ /, '');
+    if (!name || name.length < 3) continue;
+    result.push({ nom: name, jours: parseNum(c[idxJours]), clients: parseNum(c[idxClients]), factures: parseNum(c[idxFact]), ordos: parseNum(c[idxOrdo]), ca_ttc: parseNum(c[idxCA]) });
+  }
+  return result;
+}
+
+function parsePrime(lines) {
+  const result = [];
+  for (const l of lines) {
+    if (!l.includes('Total ')) continue;
+    const c = l.split(';');
+    const rawName = c[0].replace(/^"|"$/g,'').replace('Total ', '').trim();
+    const name = rawName.replace(/^\d+ /, '');
+    const units = parseNum(c[7]);
+    const ca = parseNum(c[1]);
+    if (name && units > 0) result.push({ nom: name, unites: units, ca_nutri: ca });
+  }
+  const totalLine = lines.find(l => l.includes('Total du'));
+  if (totalLine) {
+    const c = totalLine.split(';');
+    result.push({ nom: 'TOTAL', unites: parseNum(c[7]), ca_nutri: parseNum(c[1]), isTotal: true });
+  }
+  return result;
+}
+
+function parseTdbCA(lines) {
+  const months = [];
+  for (const l of lines) {
+    const c = l.split(';');
+    if (!c[1] || !c[1].match(/(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)/i)) continue;
+    months.push({ mois: c[1].trim(), ca_total_smr: parseNum(c[2]), generiques: parseNum(c[3]), mol_cheres: parseNum(c[10]), ca_total: parseNum(c[14]), ca_cumule: parseNum(c[15]) });
+  }
+  return months;
+}
+
+function parseTdbMarge(lines) {
+  const months = [];
+  for (const l of lines) {
+    const c = l.split(';');
+    if (!c[1] || !c[1].match(/(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)/i)) continue;
+    months.push({ mois: c[1].trim(), marge_total: parseNum(c[14]), marge_generiques: parseNum(c[3]), marge_mol_cheres: parseNum(c[10]) });
+  }
+  return months;
+}
+
+function parseMedecin(lines) {
+  const result = [];
+  let started = false;
+  for (const l of lines) {
+    if (l.includes('Nom;')) { started = true; continue; }
+    if (!started) continue;
+    const c = l.split(';').map(x => x.replace(/^"|"$/g,'').trim());
+    if (!c[0]) continue;
+    if (c[0] === 'Grand total') { result.push({ nom: 'TOTAL', qte: parseNum(c[2]), boites: parseNum(c[3]), ca: parseNum(c[4]), marge: parseNum(c[5]), isTotal: true }); continue; }
+    result.push({ nom: c[0], qte: parseNum(c[2]), boites: parseNum(c[3]), ca: parseNum(c[4]), marge: parseNum(c[5]) });
+  }
+  return result.sort((a,b) => b.marge - a.marge);
+}
+
+async function handlePerfFile(file) {
+  const text = await new Promise(r => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const arr = new Uint8Array(e.target.result);
+      let str = '';
+      if (arr[0] === 0xEF && arr[1] === 0xBB && arr[2] === 0xBF) {
+        str = new TextDecoder('utf-8').decode(arr.slice(3));
+      } else {
+        str = new TextDecoder('windows-1252').decode(arr);
+      }
+      r(str);
+    };
+    reader.readAsArrayBuffer(file);
+  });
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  const type = detectFileType(lines);
+  const month = extractMonthFromLines(lines);
+  if (!perfData[month]) perfData[month] = {};
+  if (type === 'baroq') perfData[month].baroq = parseBaroq(lines);
+  else if (type === 'prime') perfData[month].prime = parsePrime(lines);
+  else if (type === 'tdb_ca') perfData[month].tdb_ca = parseTdbCA(lines);
+  else if (type === 'tdb_marge') perfData[month].tdb_marge = parseTdbMarge(lines);
+  else if (type === 'medecin') perfData[month].medecin = parseMedecin(lines);
+  else { showToast('⚠️ Type de fichier non reconnu : ' + file.name); return; }
+  perfSelectedMonth = month;
+  showToast('✅ ' + file.name + ' importé (' + month + ')');
+  renderPerf();
+}
+
+function fmt(n) {
+  if (!n && n !== 0) return '—';
+  return new Intl.NumberFormat('fr-FR', {style:'currency', currency:'EUR', maximumFractionDigits:0}).format(n);
+}
+function fmtN(n) { return new Intl.NumberFormat('fr-FR').format(Math.round(n||0)); }
+
+function renderPerf() {
+  const months = Object.keys(perfData).sort();
+  if (!perfSelectedMonth && months.length) perfSelectedMonth = months[months.length-1];
+  const d = perfSelectedMonth ? (perfData[perfSelectedMonth] || {}) : {};
+  let html = '';
+
+  // Zone upload
+  html += `<div style="margin-bottom:20px">
+    <div class="perf-upload-zone" id="perfDropZone" onclick="document.getElementById('perfFileInput').click()"
+      ondragover="event.preventDefault();this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="event.preventDefault();this.classList.remove('drag');[...event.dataTransfer.files].forEach(handlePerfFile)">
+      <input type="file" id="perfFileInput" accept=".csv" multiple onchange="[...this.files].forEach(handlePerfFile);this.value=''">
+      <div class="perf-upload-label">📂 <strong>Glisser vos CSV Winpharma ici</strong><br>ou cliquer pour sélectionner<br><span style="font-size:0.72rem;opacity:0.7">Baroqualité · Prime nutri · TDB CA · TDB Marge · Médecins</span></div>
+    </div>`;
+
+  if (months.length > 0) {
+    html += `<div class="perf-month-selector">`;
+    months.forEach(m => {
+      const label = new Date(m+'-01').toLocaleString('fr-FR', {month:'long', year:'numeric'});
+      html += `<button class="perf-month-btn${m===perfSelectedMonth?' active':''}" onclick="perfSelectedMonth='${m}';renderPerf()">${label}</button>`;
+    });
+    html += `</div>`;
+    const types = Object.keys(d);
+    const labels = {baroq:'📊 Baroqualité', prime:'💊 Prime nutri', tdb_ca:'📈 TDB CA', tdb_marge:'📉 TDB Marge', medecin:'👨‍⚕️ Médecins'};
+    if (types.length) {
+      html += `<div class="perf-files">`;
+      types.forEach(t => { html += `<div class="perf-file-tag">${labels[t]||t} ✓</div>`; });
+      html += `</div>`;
+    }
+  }
+  html += `</div>`;
+
+  if (!months.length) {
+    html += `<div class="empty"><div class="e-icon">📈</div><p>Importez vos fichiers CSV Winpharma pour voir les statistiques</p></div>`;
+    document.getElementById('mainContent').innerHTML = html;
+    return;
+  }
+
+  // KPIs
+  const baroq = d.baroq || [];
+  const totalCA = baroq.reduce((s,r) => s + r.ca_ttc, 0);
+  const totalOrdos = baroq.reduce((s,r) => s + r.ordos, 0);
+  const totalClients = baroq.reduce((s,r) => s + r.clients, 0);
+  const prime = d.prime || [];
+  const totalNutri = prime.find(p=>p.isTotal)?.unites || prime.filter(p=>!p.isTotal).reduce((s,r)=>s+r.unites,0);
+  const tdb = d.tdb_ca || [];
+  const lastTdb = tdb[tdb.length-1];
+  const marged = d.tdb_marge || [];
+  const lastMarge = marged[marged.length-1];
+
+  html += `<div class="perf-grid">`;
+  if (totalCA) html += `<div class="perf-kpi"><div class="perf-kpi-val">${fmt(totalCA)}</div><div class="perf-kpi-label">CA Total TTC</div></div>`;
+  if (lastTdb?.ca_total) html += `<div class="perf-kpi"><div class="perf-kpi-val">${fmt(lastTdb.ca_total)}</div><div class="perf-kpi-label">CA Total (TDB)</div></div>`;
+  if (totalOrdos) html += `<div class="perf-kpi"><div class="perf-kpi-val">${fmtN(totalOrdos)}</div><div class="perf-kpi-label">Ordonnances</div></div>`;
+  if (totalClients) html += `<div class="perf-kpi"><div class="perf-kpi-val">${fmtN(totalClients)}</div><div class="perf-kpi-label">Clients</div></div>`;
+  if (lastTdb) html += `<div class="perf-kpi"><div class="perf-kpi-val">${fmt(lastTdb.ca_total - lastTdb.mol_cheres)}</div><div class="perf-kpi-label">CA hors mol. chères</div></div>`;
+  if (lastTdb) html += `<div class="perf-kpi"><div class="perf-kpi-val">${fmt(lastTdb.generiques)}</div><div class="perf-kpi-label">CA Génériques</div></div>`;
+  if (totalNutri) html += `<div class="perf-kpi"><div class="perf-kpi-val">${fmtN(totalNutri)}</div><div class="perf-kpi-label">Boîtes nutri (prime 1€)</div></div>`;
+  if (lastMarge) html += `<div class="perf-kpi"><div class="perf-kpi-val">${fmt(lastMarge.marge_total)}</div><div class="perf-kpi-label">Marge totale HT</div></div>`;
+  if (lastMarge && lastTdb) html += `<div class="perf-kpi"><div class="perf-kpi-val">${((lastMarge.marge_total/lastTdb.ca_total)*100).toFixed(1)}%</div><div class="perf-kpi-label">Taux de marge</div></div>`;
+  html += `</div>`;
+
+  // Comparatif CA mois par mois
+  const allCA = months.map(m => {
+    const t = perfData[m]?.tdb_ca || [];
+    const last = t[t.length-1];
+    const b = (perfData[m]?.baroq||[]).reduce((s,r)=>s+r.ca_ttc,0);
+    return { mois: m, ca: last?.ca_total || b || 0 };
+  }).filter(m => m.ca > 0);
+
+  if (allCA.length > 1) {
+    const maxCA2 = Math.max(...allCA.map(m=>m.ca));
+    html += `<div class="perf-chart-wrap"><div class="perf-chart-title">📈 Évolution CA mensuel</div>
+      <div class="perf-months-chart">`;
+    allCA.forEach(m => {
+      const h = Math.round((m.ca/maxCA2)*100);
+      const label = new Date(m.mois+'-01').toLocaleString('fr-FR',{month:'short'});
+      const isSelected = m.mois === perfSelectedMonth;
+      html += `<div class="perf-month-bar-wrap" title="${fmt(m.ca)}">
+        <div class="perf-month-bar${isSelected?'':' prev'}" style="height:${h}%"></div>
+        <div class="perf-month-label">${label}<br><strong>${Math.round(m.ca/1000)}k</strong></div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  // CA par collaborateur
+  const ops = baroq.filter(r=>r.ca_ttc>0).sort((a,b)=>b.ca_ttc-a.ca_ttc);
+  if (ops.length) {
+    const maxOp = Math.max(...ops.map(o=>o.ca_ttc));
+    html += `<div class="perf-chart-wrap"><div class="perf-chart-title">👥 CA par collaborateur</div>`;
+    ops.forEach(o => {
+      const pct = Math.round((o.ca_ttc/maxOp)*100);
+      html += `<div class="perf-bar-row">
+        <div class="perf-bar-name">${o.nom}</div>
+        <div style="flex:1;background:var(--surface2);border-radius:6px;overflow:hidden;height:22px"><div class="perf-bar" style="width:${Math.max(pct,1)}%;height:100%"></div></div>
+        <div class="perf-bar-val">${fmt(o.ca_ttc)} · ${fmtN(o.ordos)} ordo</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Prime nutri
+  const primeOps = prime.filter(p=>!p.isTotal).sort((a,b)=>b.unites-a.unites);
+  if (primeOps.length) {
+    const maxP = Math.max(...primeOps.map(p=>p.unites));
+    html += `<div class="perf-chart-wrap"><div class="perf-chart-title">💊 Prime nutri — boîtes par collaborateur</div>`;
+    primeOps.forEach(p => {
+      const pct = Math.round((p.unites/maxP)*100);
+      html += `<div class="perf-bar-row">
+        <div class="perf-bar-name">${p.nom}</div>
+        <div style="flex:1;background:var(--surface2);border-radius:6px;overflow:hidden;height:22px"><div class="perf-bar" style="width:${Math.max(pct,1)}%;background:#8fbc8f;height:100%"></div></div>
+        <div class="perf-bar-val">${p.unites} boîtes · ${fmt(p.ca_nutri)}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Médecins top 10
+  const med = (d.medecin||[]).filter(m=>!m.isTotal).slice(0,10);
+  if (med.length) {
+    const maxMed = Math.max(...med.map(m=>m.marge));
+    html += `<div class="perf-chart-wrap"><div class="perf-chart-title">👨‍⚕️ Top médecins — marge générée</div>`;
+    med.forEach(m => {
+      const pct = Math.round((m.marge/maxMed)*100);
+      html += `<div class="perf-bar-row">
+        <div class="perf-bar-name">${m.nom}</div>
+        <div style="flex:1;background:var(--surface2);border-radius:6px;overflow:hidden;height:22px"><div class="perf-bar" style="width:${Math.max(pct,1)}%;background:#7ba7bc;height:100%"></div></div>
+        <div class="perf-bar-val">${fmt(m.marge)} · ${fmtN(m.boites)} boîtes</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+// ============================================================
 // START
 // ============================================================
 init();
