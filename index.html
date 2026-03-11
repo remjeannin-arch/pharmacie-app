@@ -412,6 +412,44 @@ main {
 .sig-btn:hover { border-color: var(--accent); background: var(--accent3); color: var(--accent); }
 .sig-btn.selected { border-color: var(--accent); background: var(--accent); color: white; }
 
+/* PERF */
+.perf-section { margin-bottom: 24px; }
+.perf-upload-zone {
+  border: 2px dashed var(--border); border-radius: 14px;
+  padding: 20px; text-align: center; cursor: pointer;
+  transition: all 0.2s; background: var(--surface2);
+  margin-bottom: 12px;
+}
+.perf-upload-zone:hover, .perf-upload-zone.drag { border-color: var(--accent); background: var(--accent3); }
+.perf-upload-zone input { display: none; }
+.perf-upload-label { font-size: 0.9rem; color: var(--text2); }
+.perf-upload-label strong { color: var(--accent); }
+.perf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.perf-kpi { background: var(--surface); border-radius: 14px; padding: 16px; border: 1px solid var(--border); }
+.perf-kpi-val { font-family: 'Syne',sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--accent); }
+.perf-kpi-label { font-size: 0.78rem; color: var(--text2); margin-top: 2px; }
+.perf-chart-wrap { background: var(--surface); border-radius: 14px; padding: 16px; border: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto; }
+.perf-chart-title { font-family: 'Syne',sans-serif; font-size: 0.95rem; font-weight: 700; margin-bottom: 12px; color: var(--text); }
+.perf-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.82rem; }
+.perf-bar-name { width: 160px; flex-shrink: 0; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.perf-bar { height: 22px; border-radius: 6px; background: var(--accent); transition: width 0.5s; min-width: 2px; }
+.perf-bar-val { color: var(--text2); white-space: nowrap; font-size: 0.78rem; }
+.perf-months-chart { display: flex; align-items: flex-end; gap: 6px; height: 120px; padding: 0 4px; }
+.perf-month-bar-wrap { display: flex; flex-direction: column; align-items: center; flex: 1; height: 100%; justify-content: flex-end; }
+.perf-month-bar { width: 100%; border-radius: 6px 6px 0 0; background: var(--accent); transition: height 0.5s; min-height: 2px; }
+.perf-month-bar.prev { background: var(--border); }
+.perf-month-label { font-size: 0.65rem; color: var(--text2); margin-top: 3px; text-align: center; }
+.perf-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.perf-table th { background: var(--surface2); padding: 8px 10px; text-align: left; font-weight: 700; color: var(--text2); font-size: 0.75rem; }
+.perf-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--text); }
+.perf-table tr:last-child td { font-weight: 700; background: var(--accent3); }
+.perf-files { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.perf-file-tag { background: var(--accent3); color: var(--accent); border-radius: 20px; padding: 4px 12px; font-size: 0.78rem; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.perf-file-tag button { background: none; border: none; cursor: pointer; color: var(--accent); font-size: 1rem; padding: 0; line-height: 1; }
+.perf-month-selector { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.perf-month-btn { padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--border); background: var(--surface2); font-size: 0.78rem; font-weight: 600; cursor: pointer; color: var(--text2); transition: all 0.2s; }
+.perf-month-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+
 /* TOAST */
 #toast {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
@@ -463,6 +501,9 @@ main {
   </button>
   <button class="nav-tab" data-tab="stats" onclick="switchTab('stats')">
     📊 CA & Stats
+  </button>
+  <button class="nav-tab" data-tab="perf" onclick="switchTab('perf')">
+    📈 Performance
   </button>
   <button class="nav-tab" data-tab="birthdays" onclick="switchTab('birthdays')">
     🎂 Anniversaires <span class="nav-badge" id="badge-bdays">0</span>
@@ -697,6 +738,7 @@ function render() {
   updateBadges();
   if (activeTab === 'tasks') renderTasks();
   else if (activeTab === 'stats') renderStats();
+  else if (activeTab === 'perf') renderPerf();
   else renderBirthdays();
 }
 
